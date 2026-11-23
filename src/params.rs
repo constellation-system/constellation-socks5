@@ -268,7 +268,7 @@ impl SOCKS5PasswordParams {
 
 #[cfg(feature = "gssapi")]
 impl SOCKS5GSSAPIParams {
-    /// Convert from a [ClientGSSAPIConfig].
+    /// Convert from a [`ClientGSSAPIConfig`].
     #[inline]
     fn from_config(
         config: ClientGSSAPIConfig,

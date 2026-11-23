@@ -53,11 +53,11 @@ use crate::error::SOCKS5UDPError;
 use crate::error::SOCKS5WrapError;
 use crate::proto;
 
-/// [DatagramXfrm] instance for encapsulating UDP packets.
+/// [`DatagramXfrm`] instance for encapsulating UDP packets.
 ///
 /// This contains all information needed to encapsulate UDP packets
-/// for a SOCKS5 UDP association.  The [wrap](DatagramXfrm::wrap)
-/// and [unwrap](DatagramXfrm::unwrap) functions will handle all
+/// for a SOCKS5 UDP association.  The [`wrap`](DatagramXfrm::wrap)
+/// and [`unwrap`](DatagramXfrm::unwrap) functions will handle all
 /// RFC 1928 headers, as well as GSSAPI encapsulation if applicable.
 pub enum SOCKS5UDPXfrm<Inner>
 where
@@ -77,7 +77,7 @@ where
 /// SOCKS5 TCP stream.
 ///
 /// This holds the established SOCKS5 stream, as well as the GSSAPI
-/// context, if applicable.  The [Read] and [Write] instances will
+/// context, if applicable.  The [`Read`] and [`Write`] instances will
 /// handle GSSAPI encapsulation if necessary.
 #[derive(Debug)]
 pub enum SOCKS5Stream<Stream: Read + Write> {
@@ -98,7 +98,7 @@ pub enum SOCKS5Stream<Stream: Read + Write> {
     }
 }
 
-/// Type of creation parameters for [SOCKS5UDPXfrm].
+/// Type of creation parameters for [`SOCKS5UDPXfrm`].
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct SOCKS5Param<Param, PeerAddr> {
     /// Datagram socket address.
