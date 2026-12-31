@@ -1,4 +1,4 @@
-// Copyright © 2024-25 The Johns Hopkins Applied Physics Laboratory LLC.
+// Copyright © 2024-26 The Johns Hopkins Applied Physics Laboratory LLC.
 //
 // This program is free software: you can redistribute it and/or
 // modify it under the terms of the GNU Affero General Public License,
@@ -20,14 +20,13 @@
 //!
 //! This module contains an implementation of the SOCKS5 protocol
 //! state machine, using the
-//! [RawMachineState](constellation_streams::state_machine::RawStateMachine)
+//! [`RawMachineState`](constellation_streams::state_machine::RawStateMachine)
 //! framework.  This can be set up and run to completion, yielding a
-//! [SOCKS5Result] that can in turn be used to instantiate a
-//! [SOCKS5Stream] or [SOCKS5UDPXfrm].
+//! [`SOCKS5Result`] that can in turn be used to instantiate a
+//! [`SOCKS5Stream`] or [`SOCKS5UDPXfrm`].
 use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::io::Error;
-use std::io::ErrorKind;
 use std::io::Read;
 use std::io::Write;
 #[cfg(feature = "gssapi")]
@@ -65,7 +64,7 @@ use crate::proto::AuthNMech;
 ///
 /// This also functions as the primary state machine object.  These
 /// states should generally not be instantiated directly; use
-/// [start](RawMachineState::start) to create an instance.
+/// [`start`](RawMachineState::start) to create an instance.
 pub enum SOCKS5State {
     /// Send authentication methods and read server's selection.
     AuthNMethods,
@@ -105,9 +104,9 @@ pub enum SOCKS5State {
 
 /// Result of the SOCKS5 protocol.
 ///
-/// This can be used to instantiate a [SOCKS5Stream] using
-/// [wrap_stream](SOCKS5Result::wrap_stream).  It can also be used to
-/// obtain a [SOCKS5UDPInfo] using [udp_info](SOCKS5Result::udp_info).
+/// This can be used to instantiate a [`SOCKS5Stream`] using
+/// [`wrap_stream`](SOCKS5Result::wrap_stream).  It can also be used to
+/// obtain a [`SOCKS5UDPInfo`] using [`udp_info`](SOCKS5Result::udp_info).
 pub struct SOCKS5Result {
     /// Endpoint reported by proxy.
     endpoint: IPEndpoint,
@@ -118,7 +117,7 @@ pub struct SOCKS5Result {
 
 /// Information about a SOCKS5 UDP association.
 ///
-/// This object is used to create [SOCKS5UDPXfrm] instances
+/// This object is used to create [`SOCKS5UDPXfrm`] instances
 /// suitable for encapsulating UDP traffic.  It is separate from the
 /// underlying socket connection, and contains the GSSAPI context, if
 /// there is one.
@@ -159,21 +158,27 @@ impl SOCKS5Result {
     /// Wrap a stream to obtain a SOCKS5Stream.
     ///
     /// Consumes this `SOCKS5Result` to combine with `stream` to
-    /// produce a [SOCKS5Stream].  The underlying SOCKS5 connection
+    /// produce a [`SOCKS5Stream`].  The underlying SOCKS5 connection
     /// will then be closed when the return result is dropped.
     #[inline]
     pub fn wrap_stream<Stream>(
         self,
-        stream: Stream
+        stream: Stream,
+        addr: IPEndpoint
     ) -> SOCKS5Stream<Stream>
     where
         Stream: Read + Write {
         match self.ctx {
+            #[cfg(feature = "gssapi")]
             Some(ctx) => SOCKS5Stream::GSSAPI {
                 ctx: ctx,
-                stream: stream
+                stream: stream,
+                peer_addr: addr
             },
-            None => SOCKS5Stream::Passthru { stream: stream }
+            None => SOCKS5Stream::Passthru {
+                stream: stream,
+                peer_addr: addr
+            }
         }
     }
 
@@ -181,22 +186,26 @@ impl SOCKS5Result {
     /// Wrap a stream to obtain a SOCKS5Stream.
     ///
     /// Consumes this `SOCKS5Result` to combine with `stream` to
-    /// produce a [SOCKS5Stream].  The underlying SOCKS5 connection
+    /// produce a [`SOCKS5Stream`].  The underlying SOCKS5 connection
     /// will then be closed when the return result is dropped.
     #[inline]
     pub fn wrap_stream<Stream>(
         self,
-        stream: Stream
+        stream: Stream,
+        addr: IPEndpoint
     ) -> SOCKS5Stream<Stream>
     where
         Stream: Read + Write {
-        SOCKS5Stream::Passthru { stream: stream }
+        SOCKS5Stream::Passthru {
+            stream: stream,
+            peer_addr: addr
+        }
     }
 
     /// Get information to create a UDP context.
     ///
-    /// Consumes this `SOCKS5Result` to produce a [SOCKS5UDPInfo],
-    /// which can then be used to create a [SOCKS5UDPXfrm].
+    /// Consumes this `SOCKS5Result` to produce a [`SOCKS5UDPInfo`],
+    /// which can then be used to create a [`SOCKS5UDPXfrm`].
     #[inline]
     pub fn udp_info(self) -> SOCKS5UDPInfo {
         SOCKS5UDPInfo {
@@ -215,9 +224,9 @@ impl SOCKS5UDPInfo {
     }
 
     #[cfg(feature = "gssapi")]
-    /// Create a [SOCKS5UDPXfrm] to use.
+    /// Create a [`SOCKS5UDPXfrm`] to use.
     ///
-    /// This creates the [DatagramXfrm] instance used to
+    /// This creates the [`DatagramXfrm`] instance used to
     /// encapsulate UDP packets for sending over the SOCKS5 channel.
     #[inline]
     pub fn udp_xfrm<Inner>(
@@ -228,6 +237,7 @@ impl SOCKS5UDPInfo {
     where
         Inner: DatagramXfrm {
         match &self.ctx {
+            #[cfg(feature = "gssapi")]
             Some(ctx) => SOCKS5UDPXfrm::GSSAPI {
                 proxy: proxy,
                 inner: inner,
@@ -241,9 +251,9 @@ impl SOCKS5UDPInfo {
     }
 
     #[cfg(not(feature = "gssapi"))]
-    /// Create a [SOCKS5UDPXfrm] to use.
+    /// Create a [`SOCKS5UDPXfrm`] to use.
     ///
-    /// This creates the [DatagramXfrm] instance used to
+    /// This creates the [`DatagramXfrm`] instance used to
     /// encapsulate UDP packets for sending over the SOCKS5 channel.
     #[inline]
     pub fn udp_xfrm<Inner>(
@@ -334,10 +344,7 @@ impl RawMachineState for SOCKS5State {
                                    "but no config is present"));
 
                     Err(SOCKS5Error::IOError {
-                        error: Error::new(
-                            ErrorKind::Other,
-                            "internal state machine error"
-                        )
+                        error: Error::other("internal state machine error")
                     })
                 }
             },
@@ -362,10 +369,7 @@ impl RawMachineState for SOCKS5State {
                                    "but no config is present"));
 
                     Err(SOCKS5Error::IOError {
-                        error: Error::new(
-                            ErrorKind::Other,
-                            "internal state machine error"
-                        )
+                        error: Error::other("internal state machine error")
                     })
                 }
             },
@@ -494,10 +498,7 @@ impl RawMachineState for SOCKS5State {
                                    "but no config is present"));
 
                         Err(SOCKS5Error::IOError {
-                            error: Error::new(
-                                ErrorKind::Other,
-                                "internal state machine error"
-                            )
+                            error: Error::other("internal state machine error")
                         })
                     }
                 }
@@ -527,10 +528,7 @@ impl RawMachineState for SOCKS5State {
                                    "but no config is present"));
 
                     Err(SOCKS5Error::IOError {
-                        error: Error::new(
-                            ErrorKind::Other,
-                            "internal state machine error"
-                        )
+                        error: Error::other("internal state machine error")
                     })
                 }
             },

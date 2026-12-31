@@ -1,4 +1,4 @@
-// Copyright © 2024-25 The Johns Hopkins Applied Physics Laboratory LLC.
+// Copyright © 2024-26 The Johns Hopkins Applied Physics Laboratory LLC.
 //
 // This program is free software: you can redistribute it and/or
 // modify it under the terms of the GNU Affero General Public License,
@@ -268,7 +268,7 @@ impl SOCKS5PasswordParams {
 
 #[cfg(feature = "gssapi")]
 impl SOCKS5GSSAPIParams {
-    /// Convert from a [ClientGSSAPIConfig].
+    /// Convert from a [`ClientGSSAPIConfig`].
     #[inline]
     fn from_config(
         config: ClientGSSAPIConfig,
@@ -301,6 +301,7 @@ impl SOCKS5GSSAPIParams {
         &self.service
     }
 
+    #[cfg(feature = "gssapi")]
     /// Get the GSSAPI security level.
     #[inline]
     pub fn security(&self) -> &GSSAPISecurity {
