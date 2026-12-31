@@ -191,11 +191,15 @@ impl SOCKS5Result {
     #[inline]
     pub fn wrap_stream<Stream>(
         self,
-        stream: Stream
+        stream: Stream,
+        addr: IPEndpoint
     ) -> SOCKS5Stream<Stream>
     where
         Stream: Read + Write {
-        SOCKS5Stream::Passthru { stream: stream }
+        SOCKS5Stream::Passthru {
+            stream: stream,
+            peer_addr: addr
+        }
     }
 
     /// Get information to create a UDP context.
