@@ -294,6 +294,7 @@ where
         ctx: Option<Arc<Mutex<ClientCtx>>>
     ) -> Self {
         match ctx {
+            #[cfg(feature = "gssapi")]
             Some(ctx) => SOCKS5UDPXfrm::GSSAPI {
                 proxy: proxy,
                 ctx: ctx,

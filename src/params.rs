@@ -301,6 +301,7 @@ impl SOCKS5GSSAPIParams {
         &self.service
     }
 
+    #[cfg(feature = "gssapi")]
     /// Get the GSSAPI security level.
     #[inline]
     pub fn security(&self) -> &GSSAPISecurity {

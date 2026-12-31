@@ -169,6 +169,7 @@ impl SOCKS5Result {
     where
         Stream: Read + Write {
         match self.ctx {
+            #[cfg(feature = "gssapi")]
             Some(ctx) => SOCKS5Stream::GSSAPI {
                 ctx: ctx,
                 stream: stream,
@@ -232,6 +233,7 @@ impl SOCKS5UDPInfo {
     where
         Inner: DatagramXfrm {
         match &self.ctx {
+            #[cfg(feature = "gssapi")]
             Some(ctx) => SOCKS5UDPXfrm::GSSAPI {
                 proxy: proxy,
                 inner: inner,
